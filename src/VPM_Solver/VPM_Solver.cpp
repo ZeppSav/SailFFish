@@ -766,7 +766,7 @@ void VPM_3D_Solver::Generate_Summary(std::string Filename)
     if (file.is_open())
     {
         file << "#-------------------------------------------------------------------------#" << std::endl;
-        file << "#-----------------VoldeVort VPM Solver Summary File-----------------------#" << std::endl;
+        file << "#-----------------SailFFish VPM Solver Summary File-----------------------#" << std::endl;
         file << "#-------------------------------------------------------------------------#" << std::endl;
         //        file << "\n" << std::endl;
         file << "Simulation began: " << std::ctime(&t_c) << std::endl;
@@ -781,6 +781,9 @@ void VPM_3D_Solver::Generate_Summary(std::string Filename)
         file << "XLENGTH    " << Lx     << "    (Domain X length)" <<std::endl;
         file << "YLENGTH    " << Ly     << "    (Domain Y length)" <<std::endl;
         file << "ZLENGTH    " << Lz     << "    (Domain Z length)" <<std::endl;
+        file << "XN1        " << XN1    << "    (First grid node X)" <<std::endl;
+        file << "YN1        " << YN1    << "    (First grid node Y)" <<std::endl;
+        file << "ZN1        " << ZN1    << "    (First grid node Z)" <<std::endl;
         file << "NX         " << NNX    << "    (Number of cells in X direction)" <<std::endl;
         file << "NY         " << NNY    << "    (Number of cells in Y direction)" <<std::endl;
         file << "NZ         " << NNZ    << "    (Number of cells in Z direction)" <<std::endl;
@@ -791,6 +794,18 @@ void VPM_3D_Solver::Generate_Summary(std::string Filename)
         file << "dV         " << Hx*Hy*Hz<< "    (Cell volume)" <<std::endl;
         if (Grid==REGULAR){     file << "GRID       " << "REGULAR       (Grid type)" <<std::endl;}
         if (Grid==STAGGERED){   file << "GRID       " << "STAGGERED     (Grid type)" <<std::endl;}
+        if (BT>0){
+            file << "BX         " << BX     << "    (Block dimension X)" <<std::endl;
+            file << "BY         " << BY     << "    (Block dimension Y)" <<std::endl;
+            file << "BZ         " << BZ     << "    (Block dimension Z)" <<std::endl;
+            file << "NBX        " << NBX    << "    (Number of blocks X)" <<std::endl;
+            file << "NBY        " << NBY    << "    (Number of blocks Y)" <<std::endl;
+            file << "NBZ        " << NBZ    << "    (Number of blocks Z)" <<std::endl;
+            file << "NBT        " << NBT    << "    (Total number of blocks)" <<std::endl;
+            file << "BCORNERX   " << iBX0   << "    (Index of first block X)" <<std::endl;
+            file << "BCORNERY   " << iBY0   << "    (Index of first block Y)" <<std::endl;
+            file << "BCORNERZ   " << iBZ0   << "    (Index of first block Z)" <<std::endl;
+        }
         if (SolverMap==M2)  file << "SOLVER MAPPING SCHEME: M2" <<std::endl;
         if (SolverMap==M4)  file << "SOLVER MAPPING SCHEME: M4" <<std::endl;
         if (SolverMap==M4D) file << "SOLVER MAPPING SCHEME: M4D" <<std::endl;
@@ -820,31 +835,101 @@ void VPM_3D_Solver::Generate_Summary(std::string Filename)
         file << "REMESH     "   << NRemesh              << "    (Remeshing Frequency)" <<std::endl;
         if (DivFilt)        file << "REPROJECT  "   << "TRUE"   << "    (Divergence Filtering Flag)" <<std::endl;
         else                file << "REPROJECT  "   << "FALSE"   << "   (Divergence Filtering Flag)" <<std::endl;
+        file << "REPROJFREQ "   << NReproject           << "    (Reprojection Frequency)" <<std::endl;
         if (MagFiltFac>0)   file << "MAGFILT    "   << "TRUE"   << "    (Magnitude Filtering Flag)" <<std::endl;
         else                file << "MAGFILT    "   << "FALSE"   << "   (Magnitude Filtering Flag)" <<std::endl;
         file << "MAGFILTFAC "   << MagFiltFac           << "    (Magnitude filtering factor)" <<std::endl;
+        std::string TRB;
+        switch (Turb)
+        {
+        case (LAM):         {TRB = "LAM"; break;}
+        case (HYP):         {TRB = "HYP"; break;}
+        case (RVM1):        {TRB = "RVM1"; break;}
+        case (RVM2):        {TRB = "RVM2"; break;}
+        case (RVM3):        {TRB = "RVM3"; break;}
+        case (RVM2_DGC):    {TRB = "RVM2_DGC"; break;}
+        default:            {TRB = "NONE"; break;}
+        }
+        file << "TURB       "   << TRB                  << "    (Turbulence model)" <<std::endl;
+        file << "C_SMAG     "   << C_smag               << "    (Turbulence model constant)" <<std::endl;
         file << "\n" << std::endl;
         file << "#-----------Environmental Variables-----------------#" << std::endl;
         file << "UINFX      "   << Shear.U_Const[0]     << "    (Freestream velocity in x direction)" <<std::endl;
-        file << "UINFY      "   << Shear.U_Const[1]     << "    (Freestream velocity in x direction)" <<std::endl;
-        file << "UINFZ      "   << Shear.U_Const[2]     << "    (Freestream velocity in x direction)" <<std::endl;
+        file << "UINFY      "   << Shear.U_Const[1]     << "    (Freestream velocity in y direction)" <<std::endl;
+        file << "UINFZ      "   << Shear.U_Const[2]     << "    (Freestream velocity in z direction)" <<std::endl;
         file << "KINVISC    "   << KinVisc  << "    (Kinematic viscosity of fluid)" <<std::endl;
         file << "DENSITY    "   << Rho      << "    (Density of fluid)" <<std::endl;
+        file << "\n" << std::endl;
+        file << "#-----------Background Shear Field-----------------#" << std::endl;
+        std::string SPR;
+        switch (Shear.Profile)
+        {
+        case (SHEAR_UNIFORM):   {SPR = "UNIFORM"; break;}
+        case (SHEAR_LINEAR):    {SPR = "LINEAR"; break;}
+        case (SHEAR_POWER):     {SPR = "POWER"; break;}
+        case (SHEAR_LOG):       {SPR = "LOG"; break;}
+        case (SHEAR_EKMAN):     {SPR = "EKMAN"; break;}
+        case (SHEAR_TABLE):     {SPR = "TABLE"; break;}
+        default:                {SPR = "NONE"; break;}
+        }
+        file << "PROFILE    "   << SPR                  << "    (Shear profile type)" <<std::endl;
+        if (Shear.Active())     file << "ACTIVE     "   << "TRUE"   << "    (Background velocity present)" <<std::endl;
+        else                    file << "ACTIVE     "   << "FALSE"   << "   (Background velocity present)" <<std::endl;
+        if (Shear.Sheared())    file << "SHEARED    "   << "TRUE"   << "    (Background vorticity present)" <<std::endl;
+        else                    file << "SHEARED    "   << "FALSE"   << "   (Background vorticity present)" <<std::endl;
+        file << "U_REF      "   << Shear.U_Ref          << "    (Reference speed at Z_Ref)" <<std::endl;
+        file << "Z_REF      "   << Shear.Z_Ref          << "    (Reference height)" <<std::endl;
+        file << "DIR        "   << Shear.Dir            << "    (Base flow direction [rad])" <<std::endl;
+        file << "Z_GROUND   "   << Shear.Z_Ground       << "    (Ground plane z-coordinate)" <<std::endl;
+        file << "Z_CUT      "   << Shear.Z_Cut          << "    (Cut-off height, log/power profiles)" <<std::endl;
+        if (Shear.Profile==SHEAR_LINEAR)    file << "GRADIENT   "   << Shear.Gradient   << "    (dU/dz)" <<std::endl;
+        if (Shear.Profile==SHEAR_POWER)     file << "ALPHA      "   << Shear.Alpha      << "    (Power-law exponent)" <<std::endl;
+        if (Shear.Profile==SHEAR_LOG){
+            file << "Z0         "   << Shear.Z0             << "    (Roughness length)" <<std::endl;
+            file << "U_STAR     "   << Shear.U_Star         << "    (Friction velocity)" <<std::endl;
+            file << "INV_L      "   << Shear.Inv_L          << "    (Inverse Obukhov length)" <<std::endl;
+            file << "KAPPA      "   << Shear.Kappa          << "    (von Karman constant)" <<std::endl;
+        }
+        if (Shear.Profile==SHEAR_EKMAN)     file << "GAMMA_EK   "   << Shear.Gamma_Ek   << "    (Ekman parameter sqrt(f/2K))" <<std::endl;
+        if (Shear.Profile==SHEAR_TABLE)     file << "TAB_N      "   << Shear.Tab_Z.size() << "    (Number of tabulated heights)" <<std::endl;
+        if (Shear.Veer==VEER_LINEAR){
+            file << "VEER       "   << "LINEAR"             << "    (Veer profile)" <<std::endl;
+            file << "VEER_Z1    "   << Shear.Veer_Z1        << "    (Lower height of veer region)" <<std::endl;
+            file << "VEER_Z2    "   << Shear.Veer_Z2        << "    (Upper height of veer region)" <<std::endl;
+            file << "VEER_ANGLE "   << Shear.Veer_Angle     << "    (Total veer angle [rad])" <<std::endl;
+        }
+        else    file << "VEER       "   << "NONE"               << "    (Veer profile)" <<std::endl;
+        if (Shear.Time_Dependent())     file << "TIMEDEP    "   << "TRUE"   << "    (Time modulation of profile)" <<std::endl;
+        else                            file << "TIMEDEP    "   << "FALSE"   << "   (Time modulation of profile)" <<std::endl;
         file << "\n" << std::endl;
         file << "#-----------Timestepping Variables-----------------#" << std::endl;
         std::string TS;
         switch (Integrator)
         {
+        case (NOTI):    {TS = "NONE"; break;}
         case (EF):      {TS = "EF"; break;}
         case (EM):      {TS = "EM"; break;}
         case (RK2):     {TS = "RK2"; break;}
         case (AB2LF):   {TS = "AB2LF"; break;}
         case (RK3):     {TS = "RK3"; break;}
         case (RK4):     {TS = "RK4"; break;}
+        case (LSRK3):   {TS = "LSRK3"; break;}
+        case (LSRK4):   {TS = "LSRK4"; break;}
         default:        {TS = "NONE"; break;}
         }
         file << "INT        "   << TS                  <<"    (Integration scheme)" <<std::endl;
         file << "dT        "   << dT                  <<"    (Timestep size [s])" <<std::endl;
+        file << "T_INIT     "   << T_init              <<"    (Initial simulation time [s])" <<std::endl;
+        file << "NINIT      "   << NInit               <<"    (Initial timestep)" <<std::endl;
+        file << "\n" << std::endl;
+        file << "#-----------Output Variables-----------------#" << std::endl;
+        file << "OUTPUT     "   << OutputFolder        <<"    (Output folder)" <<std::endl;
+        file << "NEXP       "   << NExp                <<"    (Export frequency of volume grid)" <<std::endl;
+        file << "EXPTB      "   << ExpTB               <<"    (Export from timestep)" <<std::endl;
+        if (Debug)  file << "DEBUG      "   << "TRUE"   << "    (Console debugging output)" <<std::endl;
+        else        file << "DEBUG      "   << "FALSE"   << "   (Console debugging output)" <<std::endl;
+        if (Log)    file << "LOG        "   << "TRUE"   << "    (Diagnostics log file)" <<std::endl;
+        else        file << "LOG        "   << "FALSE"   << "   (Diagnostics log file)" <<std::endl;
         file << "\n" << std::endl;
     }
 

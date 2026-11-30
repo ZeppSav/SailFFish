@@ -1310,7 +1310,7 @@ void VPM3D_ocl::Extract_Field(const cl_mem Field, const RVector &Px, const RVect
     std::vector<std::vector<Vector3>> IDB(NBT);
     std::vector<std::vector<int>> IDPart(NBT);
     int countin = 0;
-    std::vector<int> idout(NP);                 // This array assigns output array positions to input array ordering
+    std::vector<int> idout(NP);               // This array assigns output array positions to input array ordering
     for (int i=0; i<NP; i++){
         Real rx = Px[i] - X0;                   // Specify relative position of node.
         Real ry = Py[i] - Y0;

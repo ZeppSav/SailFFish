@@ -641,9 +641,9 @@ Real pmx, pmy, pmz;
     pmz = (Real)2.5*hz + pZ;
 #endif
 
-const int iix = (int)pmx/hx;
-const int iiy = (int)pmy/hy;
-const int iiz = (int)pmz/hz;
+const int iix = (int)(pmx/hx);
+const int iiy = (int)(pmy/hy);
+const int iiz = (int)(pmz/hz);
 const Real dxh = (pmx-hx*iix)/hx;
 const Real dyh = (pmy-hy*iiy)/hy;
 const Real dzh = (pmz-hz*iiz)/hz;

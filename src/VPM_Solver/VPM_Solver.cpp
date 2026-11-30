@@ -208,9 +208,12 @@ SFStatus VPM_3D_Solver::Define_Grid_Blocks_Adaptive(VPM_Input *I)
     Real Yg[2] = {I->Cy + lowblocky*HLy, I->Cy + (highblocky+1)*HLy};
     Real Zg[2] = {I->Cz + lowblockz*HLz, I->Cz + (highblockz+1)*HLz};
 
-    X0 = lowblockx*HLx;
-    Y0 = lowblocky*HLy;
-    Z0 = lowblockz*HLz;
+    // X0 = lowblockx*HLx;
+    // Y0 = lowblocky*HLy;
+    // Z0 = lowblockz*HLz;
+    X0 = I->Cx + lowblockx*HLx;
+    Y0 = I->Cy + lowblocky*HLy;
+    Z0 = I->Cz + lowblockz*HLz;
     XN1 = X0 + 0.5*H_Grid;
     YN1 = Y0 + 0.5*H_Grid;
     ZN1 = Z0 + 0.5*H_Grid;

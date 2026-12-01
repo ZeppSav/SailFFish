@@ -393,7 +393,7 @@ void VPM3D_ocl::Initialize_Halo_Data()
     for (int i=0; i<nx; i++){
         for (int j=0; j<ny; j++){
             for (int k=0; k<nz; k++){
-                bool inx = (i>=NBuff) && (i<=nz-NBuff-1);
+                bool inx = (i>=NBuff) && (i<=nx-NBuff-1);
                 bool iny = (j>=NBuff) && (j<=ny-NBuff-1);
                 bool inz = (k>=NBuff) && (k<=nz-NBuff-1);
                 if (!(inx && iny && inz)){
@@ -1099,14 +1099,14 @@ void VPM3D_ocl::Remesh_Particle_Set()
 
     std::cout << "Particle Set Remeshed" << std::endl;
 
-    RVector outo(3*NNT), outl(3*NNT);
-    VkFFTResult res1 = transferDataToCPU(vkGPU, outo.data(), &eu_o, (uint64_t)3*NNT*sizeof(Real));
-    VkFFTResult res2 = transferDataToCPU(vkGPU, outl.data(), &lg_o, (uint64_t)3*NNT*sizeof(Real));
-    Real OmMin = *std::min_element(outo.begin(), outo.begin()+3*NNT);
-    Real LaMin = *std::min_element(outl.begin(), outl.begin()+3*NNT);
-    Real OmMax = *std::max_element(outo.begin(), outo.begin()+3*NNT);
-    Real LaMax = *std::max_element(outl.begin(), outl.begin()+3*NNT);
-    std::cout << "Particle Set Remeshed maxvals out = " << OmMin csp OmMax csp LaMin csp LaMax << std::endl;
+    // RVector outo(3*NNT), outl(3*NNT);
+    // VkFFTResult res1 = transferDataToCPU(vkGPU, outo.data(), &eu_o, (uint64_t)3*NNT*sizeof(Real));
+    // VkFFTResult res2 = transferDataToCPU(vkGPU, outl.data(), &lg_o, (uint64_t)3*NNT*sizeof(Real));
+    // Real OmMin = *std::min_element(outo.begin(), outo.begin()+3*NNT);
+    // Real LaMin = *std::min_element(outl.begin(), outl.begin()+3*NNT);
+    // Real OmMax = *std::max_element(outo.begin(), outo.begin()+3*NNT);
+    // Real LaMax = *std::max_element(outl.begin(), outl.begin()+3*NNT);
+    // std::cout << "Particle Set Remeshed maxvals out = " << OmMin csp OmMax csp LaMin csp LaMax << std::endl;
 }
 
 // void VPM3D_ocl::Magnitude_Filtering()

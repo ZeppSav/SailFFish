@@ -635,7 +635,7 @@ Real pmx, pmy, pmz;
     pmx = (Real)1.5*hx + pX;
     pmy = (Real)1.5*hy + pY;
     pmz = (Real)1.5*hz + pZ;
-#elif (Map==62)
+#elif (Map==6)
     pmx = (Real)2.5*hx + pX;
     pmy = (Real)2.5*hy + pY;
     pmz = (Real)2.5*hz + pZ;
@@ -786,8 +786,8 @@ __kernel void updateRK( __global const Real* d,
 
     // Set outputs
     kd[i     ] = p1 + dt*dp1;
-    kd[i     ] = p1 + dt*dp1;
     kd[i+1*NT] = p2 + dt*dp2;
+    kd[i+2*NT] = p3 + dt*dp3;
     ko[i     ] = o1 + dt*do1;
     ko[i+1*NT] = o2 + dt*do2;
     ko[i+2*NT] = o3 + dt*do3;

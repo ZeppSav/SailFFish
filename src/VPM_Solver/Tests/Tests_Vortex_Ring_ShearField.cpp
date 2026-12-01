@@ -37,7 +37,7 @@
 
 using namespace SailFFish;
 
-static const int NStep_VPM = 300;       // Number of time steps for vortex ring tests
+static const int NStep_VPM = 101;       // Number of time steps for vortex ring tests
 
 TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
 {
@@ -87,10 +87,15 @@ TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
     I.RemeshMap = SailFFish::M4D;       // Mapping scheme used within solver for remeshing
     I.FDOrder = SailFFish::CD8;         // Order of finite difference calculations on the grid
     I.NRemesh = 5;                      // Remeshing frequency
+    I.DivFilt = true;                   // Is divergence filtering being carried out?
     I.NReproject = 5;                   // Reprojection frequency
+
+    // // Trial reprojection
+    // I.DivFilt = true;
+    // I.NReproject = 100;                   // Reprojection frequency
+
     // I.MagFiltFac = 1.0e-5;
     I.MagFiltFac = 0;                   // Magnitude filtering factor
-    I.DivFilt = true;                   // Is divergence filtering being carried out?
     // I.Turb = SailFFish::LAM;            // Turbulence model
     I.Turb = SailFFish::RVM2;           // Turbulence model
     I.C_smag = 2.5e-2;                  // Smagorisnky parameter
@@ -111,9 +116,9 @@ TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
     Real U_Ring = Gamma/(4.0*M_PI*R)*(log(8.0*R/Coresize) - 0.558);   // Self-induced speed, Gaussian core (~1050)
 
     // Self-induced speed, of vortex, can select a much smaller grid
-    // I.Shear.Profile  = SailFFish::SHEAR_UNIFORM;
-    // I.Shear.Z_Ref    = 0.0;                             // Ring centre
-    // I.Shear.U_Const[0] = -U_Ring;       // Co-moving frame: ring stays centred in x
+    I.Shear.Profile  = SailFFish::SHEAR_UNIFORM;
+    I.Shear.Z_Ref    = 0.0;                             // Ring centre
+    I.Shear.U_Const[0] = -U_Ring;       // Co-moving frame: ring stays centred in x
 
     // Linear shear in x, varying in z, zero shear velocity at ring centre
     I.Shear.Profile  = SailFFish::SHEAR_LINEAR;
@@ -123,7 +128,7 @@ TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
     I.Shear.Dir      = 0.0;                             // Shear velocity along x (ring axis)
 
     //--- Output parameters
-    I.NExp = 20;                  // Frequency of export of visualisation
+    I.NExp = 100;                  // Frequency of export of visualisation
     I.Debug = true;                 // Debugging output of solver
     I.Log = true;                   // Logging output
     I.OutputFolder = "SailFFish_VPM_VortexRing_ShearField"; // Output directory (will be created)

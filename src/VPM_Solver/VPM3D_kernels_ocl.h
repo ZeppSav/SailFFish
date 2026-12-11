@@ -94,6 +94,39 @@ UZ[i] = rOz;
 }
 )CLC";
 
+const std::string VPM3D_ocl_kernels_reprojection_taper = R"CLC(
+
+// Taper weight: 0 at the boundary node, sin^2 ramp over NTap cells, 1 in the interior
+inline Real Taper_Weight(const int d, const Real NTap){
+    if ((Real)d >= NTap) return (Real)1.0;
+    const Real s = sin((Real)1.5707963267948966*(Real)d/NTap);
+    return s*s;
+}
+
+__kernel void Reprojection_Taper(   __global const Real* oold,      // Vorticity before reprojection
+                                    __global Real* onew,            // Vorticity after reprojection (overwritten)
+                                    const Real NTap)                // Width of taper zone [cells]
+{
+    const int gx = get_local_id(0) + get_group_id(0)*BX;
+    const int gy = get_local_id(1) + get_group_id(1)*BY;
+    const int gz = get_local_id(2) + get_group_id(2)*BZ;
+    const int bid = gidb(gx,gy,gz);
+
+    const Real w = Taper_Weight(min(gx, NX-1-gx), NTap)
+                 * Taper_Weight(min(gy, NY-1-gy), NTap)
+                 * Taper_Weight(min(gz, NZ-1-gz), NTap);
+
+    // // omega_new = omega_old + w*(omega_proj - omega_old), i.e. only the correction -grad(F) is tapered
+    // onew[bid     ] = oold[bid     ] + w*(onew[bid     ] - oold[bid     ]);
+    // onew[bid+  NT] = oold[bid+  NT] + w*(onew[bid+  NT] - oold[bid+  NT]);
+    // onew[bid+2*NT] = oold[bid+2*NT] + w*(onew[bid+2*NT] - oold[bid+2*NT]);
+    // omega_new = w*omega_proj, i.e. the whole field is tapered (compact support)
+    onew[bid     ] = w*onew[bid     ];
+    onew[bid+  NT] = w*onew[bid+  NT];
+    onew[bid+2*NT] = w*onew[bid+2*NT];
+}
+)CLC";
+
 const std::string VPM3D_ocl_kernels_block_to_monolith = R"CLC(
 __kernel void  Block_to_Monolith(   __global Real* src,
                                     __global Real* dst)
@@ -319,6 +352,46 @@ barrier(CLK_LOCAL_MEM_FENCE);
 interpf[bid     ] = mx;
 interpf[bid+1*NT] = my;
 interpf[bid+2*NT] = mz;
+}
+)CLC";
+
+const std::string VPM3D_ocl_kernels_spectral_divergence = R"CLC(
+
+__kernel void  vpm_spectral_divergence(__global const Complex *OX,
+                                       __global const Complex *OY,
+                                       __global const Complex *OZ,
+                                       __global const Complex *iX,
+                                       __global const Complex *iY,
+                                       __global const Complex *iZ,
+                                       __global Complex *DX,
+                                       __global Complex *DY,
+                                       __global Complex *DZ) {
+
+// Specify grid id
+unsigned int i = get_group_id(0)*get_local_size(0) + get_local_id(0);
+
+// Load values for this node (identical operators to vpm_reprojection)
+const Complex ox = OX[i];
+const Complex oy = OY[i];
+const Complex oz = OZ[i];
+const Complex ix = iX[i];
+const Complex iy = iY[i];
+const Complex iz = iZ[i];
+
+// Divergence in spectral space (as in vpm_reprojection)
+const Complex duxdx = {ox.x*ix.x - ox.y*ix.y , ox.x*ix.y + ox.y*ix.x};
+const Complex duydy = {oy.x*iy.x - oy.y*iy.y , oy.x*iy.y + oy.y*iy.x};
+const Complex duzdz = {oz.x*iz.x - oz.y*iz.y , oz.x*iz.y + oz.y*iz.x};
+
+// Normalisation of forward/backward transform pair (as for identity term in vpm_reprojection)
+const Real BFac = (Real)1.0/(Real)(NT*8);
+const Complex divom = {(duxdx.x + duydy.x + duzdz.x)*BFac, (duxdx.y + duydy.y + duzdz.y)*BFac};
+const Complex zero = {(Real)0.0, (Real)0.0};
+
+// Write outputs: divergence in first component, others zeroed
+DX[i] = divom;
+DY[i] = zero;
+DZ[i] = zero;
 }
 )CLC";
 

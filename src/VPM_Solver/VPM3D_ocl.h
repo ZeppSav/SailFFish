@@ -84,6 +84,8 @@ class VPM3D_ocl : public VPM_3D_Solver
     //--- OpenCL Kernels
     cl_kernel ocl_VPM_convolution;
     cl_kernel ocl_VPM_reprojection;
+    cl_kernel ocl_spectral_divergence;
+    cl_kernel ocl_reprojection_taper;
     // cl_kernel ocl_monolith_to_block_arch;       // Obsolete
     cl_kernel ocl_block_to_monolith_arch;
     cl_kernel ocl_block_to_monolith_single;
@@ -152,6 +154,9 @@ class VPM3D_ocl : public VPM_3D_Solver
     // Shear field
     cl_mem cl_shear = nullptr;              // Background profile on device: [U, V, dU, dV, d2U, d2V], each of length NNZ
     void Upload_Shear_Profile();
+
+    // Reprojection taper
+    Real NTaper = 2;
 
     //--- Block data format
     gpuDataArch Architecture = BLOCK;
@@ -241,6 +246,14 @@ public:
 
 //     ///--- Testing function
 //     void MatMultTest();
+
+    //--- Divergence test functions
+
+    void Spectral_Divergence(cl_mem Field, cl_mem Div);
+    void Get_Spectral_Divergence(RVector &D);
+    void Export_Spectral_Divergence(const std::string &Name);
+    void Get_Vorticity(RVector &O);
+
 
     // Destructor
     ~VPM3D_ocl();

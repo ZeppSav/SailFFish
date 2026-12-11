@@ -636,6 +636,8 @@ SFStatus VPM3D_ocl::Initialize_Kernels()
         // Compile kernels
         ocl_VPM_convolution  = Generate_Kernel(ocl_curl,"curl",0,0,0);
         ocl_VPM_reprojection  = Generate_Kernel(VPM3D_ocl_kernels_reprojection,"vpm_reprojection",0,0,0);
+        ocl_spectral_divergence = Generate_Kernel(VPM3D_ocl_kernels_spectral_divergence,"vpm_spectral_divergence",0,0,0);
+        ocl_reprojection_taper = Generate_Kernel(VPM3D_ocl_kernels_reprojection_taper,"Reprojection_Taper",0,0,0);
         // ocl_monolith_to_block_arch = Generate_Kernel(VPM3D_ocl_kernels_monolith_to_block,"Monolith_to_Block",0,0,0);    // Obsolete
         ocl_block_to_monolith_arch  = Generate_Kernel(VPM3D_ocl_kernels_block_to_monolith,"Block_to_Monolith",0,0,0);   // Used for export to vtk
         // ocl_block_to_monolith_single  = new cudaKernel(Source,"Block_to_Monolith_Single");
@@ -1155,6 +1157,9 @@ void VPM3D_ocl::Reproject_Particle_Set_Spectral()
     Zero_FloatBuffer(cl_r_Input2, NT*sizeof(Real));
     Zero_FloatBuffer(cl_r_Input3, NT*sizeof(Real));
 
+    // Optional: keep a copy of the field, so that only the correction -grad(F) is tapered towards the domain boundary
+    if (NTaper>0) Copy_Buffer(eu_o, lg_o, 3*NNT*sizeof(Real));     // eu_o is free here (cleared after remesh)
+
     // Stat = Execute_Kernel(Kernel, Arch, {Inputs})
 
     SFStatus Stat = NoError;
@@ -1165,6 +1170,9 @@ void VPM3D_ocl::Reproject_Particle_Set_Spectral()
                                                            c_FTOutput1, c_FTOutput2, c_FTOutput3});
     Backward_Transform();
     Stat = Execute_Kernel(ocl_map_fromUnbounded, BlockArch, {cl_r_Output1, cl_r_Output2, cl_r_Output3, lg_o});
+
+    if (NTaper>0) Execute_Kernel(ocl_reprojection_taper, BlockArch, {eu_o, lg_o}, {Real(NTaper)});
+
     std::cout << "Vorticity field reprojection completed with spectral method." << std::endl;
 }
 
@@ -1294,6 +1302,51 @@ void VPM3D_ocl::Calc_Grid_Diagnostics()
     //    Saffman_Cent_X_prev = Saffman_Cent_X;
     //    std::cout << "Saffman Centroid dUx/dt: " << dUxdT << std::endl;
 
+}
+
+//--- Divergence test functions
+
+void VPM3D_ocl::Spectral_Divergence(cl_mem Field, cl_mem Div)
+{
+    // Divergence of a grid field computed with the same spectral operators (c_FGi/j/k) as in vpm_reprojection.
+    // Field must be a valid grid field (e.g. lg_o directly after remesh/initialisation, or eu_o).
+    // Output: Div[0:NNT] = div(Field), Div[NNT:3NNT] = 0. Div must not alias cl_r_Output arrays (eu_dddt, eu_dodt, sgs, qcrit).
+    Zero_FloatBuffer(cl_r_Input1, NT*sizeof(Real));
+    Zero_FloatBuffer(cl_r_Input2, NT*sizeof(Real));
+    Zero_FloatBuffer(cl_r_Input3, NT*sizeof(Real));
+
+    SFStatus Stat = NoError;
+    Stat = Execute_Kernel(ocl_map_toUnbounded, BlockArch, {Field, cl_r_Input1, cl_r_Input2, cl_r_Input3});
+    Forward_Transform();
+    Stat = Execute_Kernel(ocl_spectral_divergence, ConvArch, {c_FTInput1, c_FTInput2, c_FTInput3,
+                                                              c_FGi, c_FGj, c_FGk,
+                                                              c_FTOutput1, c_FTOutput2, c_FTOutput3});
+    Backward_Transform();
+    Stat = Execute_Kernel(ocl_map_fromUnbounded, BlockArch, {cl_r_Output1, cl_r_Output2, cl_r_Output3, Div});
+}
+
+void VPM3D_ocl::Get_Spectral_Divergence(RVector &D)
+{
+    // Spectral divergence of lg_o, returned to host in block ordering (length NNT). Overwrites eu_o.
+    Spectral_Divergence(lg_o, eu_o);
+    D.assign(NNT, Real(0.));
+    VkFFTResult res = transferDataToCPU(vkGPU, D.data(), &eu_o, (uint64_t)NNT*sizeof(Real));
+    ConvertVkFFTError(res);
+}
+
+void VPM3D_ocl::Export_Spectral_Divergence(const std::string &Name)
+{
+    // Export: first vector array = (div, 0, 0), second vector array = vorticity lg_o. Overwrites eu_o.
+    Spectral_Divergence(lg_o, eu_o);
+    Generate_VTK(eu_o, lg_o, Name);
+}
+
+void VPM3D_ocl::Get_Vorticity(RVector &O)
+{
+    // Lagrangian vorticity in block ordering. Valid as a grid field only while lg_d = 0 (after remesh / initialisation).
+    O.assign(3*NNT, Real(0.));
+    VkFFTResult res = transferDataToCPU(vkGPU, O.data(), &lg_o, (uint64_t)3*NNT*sizeof(Real));
+    ConvertVkFFTError(res);
 }
 
 // //-------------------------------------------
@@ -1547,6 +1600,9 @@ void VPM3D_ocl::Store_Grid_Node_Sources(const RVector &Px, const RVector &Py, co
         Obx[bgid+ids] = p.Vort(0);
         Oby[bgid+ids] = p.Vort(1);
         Obz[bgid+ids] = p.Vort(2);
+        // Obx[bgid+ids] += p.Vort(0);
+        // Oby[bgid+ids] += p.Vort(1);
+        // Obz[bgid+ids] += p.Vort(2);
     }
 
     // These should now be passed to the corresponding OpenCl buffers

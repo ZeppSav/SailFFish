@@ -37,7 +37,7 @@
 
 using namespace SailFFish;
 
-static const int NStep_VPM = 101;       // Number of time steps for vortex ring tests
+static const int NStep_VPM = 2000;       // Number of time steps for vortex ring tests
 
 TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
 {
@@ -71,12 +71,20 @@ TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
     I.BX = 4;                           // Block grid dims
     I.BY = 4;
     I.BZ = 4;
-    I.iBX0 = -14;                        // Initial block indices
-    I.iBY0 = -14;
-    I.iBZ0 = -14;
-    I.NBX = 28;                          // Number of blocks
-    I.NBY = 28;
-    I.NBZ = 28;
+    // // H = 0.01
+    // I.iBX0 = -14;                        // Initial block indices
+    // I.iBY0 = -14;
+    // I.iBZ0 = -14;
+    // I.NBX = 28;                          // Number of blocks
+    // I.NBY = 28;
+    // I.NBZ = 28;
+    // H = 0.05
+    I.iBX0 = -28;                        // Initial block indices
+    I.iBY0 = -20;
+    I.iBZ0 = -20;
+    I.NBX = 56;                          // Number of blocks
+    I.NBY = 40;
+    I.NBZ = 40;
     // dim3 G;
 
     //---
@@ -96,9 +104,9 @@ TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
 
     // I.MagFiltFac = 1.0e-5;
     I.MagFiltFac = 0;                   // Magnitude filtering factor
-    // I.Turb = SailFFish::LAM;            // Turbulence model
-    I.Turb = SailFFish::RVM2;           // Turbulence model
-    I.C_smag = 2.5e-2;                  // Smagorisnky parameter
+    I.Turb = SailFFish::LAM;            // Turbulence model
+    // I.Turb = SailFFish::RVM2;           // Turbulence model
+    // I.C_smag = 2.5e-2;                  // Smagorisnky parameter
     I.KinVisc = 1.0;                    // Kinematic viscosity of fluid
     I.Rho = 1.0;                        // Density of fluid
     I.Integrator = SailFFish::LSRK4;    // Time integration scheme
@@ -120,18 +128,18 @@ TEST(SailFFish_VPM_Tests, Vortex_Ring_Evolution)
     I.Shear.Z_Ref    = 0.0;                             // Ring centre
     I.Shear.U_Const[0] = -U_Ring;       // Co-moving frame: ring stays centred in x
 
-    // Linear shear in x, varying in z, zero shear velocity at ring centre
-    I.Shear.Profile  = SailFFish::SHEAR_LINEAR;
-    I.Shear.Z_Ref    = 0.0;                             // Ring centre
-    I.Shear.U_Ref    = -U_Ring;                         // Co-moving frame: ring stays centred in x
-    I.Shear.Gradient = 0.04*Gamma/(R*R);                // dU/dz = 220,  G*R/U_Ring ~ 0.21
-    I.Shear.Dir      = 0.0;                             // Shear velocity along x (ring axis)
+    // // Linear shear in x, varying in z, zero shear velocity at ring centre
+    // I.Shear.Profile  = SailFFish::SHEAR_LINEAR;
+    // I.Shear.Z_Ref    = 0.0;                             // Ring centre
+    // I.Shear.U_Ref    = -U_Ring;                         // Co-moving frame: ring stays centred in x
+    // I.Shear.Gradient = 0.04*Gamma/(R*R);                // dU/dz = 220,  G*R/U_Ring ~ 0.21
+    // I.Shear.Dir      = 0.0;                             // Shear velocity along x (ring axis)
 
     //--- Output parameters
-    I.NExp = 100;                  // Frequency of export of visualisation
+    I.NExp = 500;                  // Frequency of export of visualisation
     I.Debug = true;                 // Debugging output of solver
     I.Log = true;                   // Logging output
-    I.OutputFolder = "SailFFish_VPM_VortexRing_ShearField"; // Output directory (will be created)
+    I.OutputFolder = "SailFFish_VPM_VortexRing_0p05_t2"; // Output directory (will be created)
 
     //--------------------------------------------------------------------------------
 

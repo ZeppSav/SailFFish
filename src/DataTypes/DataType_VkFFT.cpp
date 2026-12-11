@@ -917,19 +917,46 @@ void DataType_VkFFT::Prepare_Dif_Operators_3D(Real Hx, Real Hy, Real Hz)
     // This prepares the differential operators in frequency space
     RVector CI(NTM), CJ(NTM), CK(NTM);
 
+    // OpenMPfor
+    // for (int i=0; i<NXM; i++) {
+    //     Real xfac;
+    //     if (2*i<NX)     xfac = M_2PI*i/Hx/NX;
+    //     else            xfac = M_2PI*(i-NX)/Hx/NX;
+    //     for (int j=0; j<NYM; j++) {
+    //         Real yfac;
+    //         if (2*j<NY)     yfac = M_2PI*j/Hy/NY;
+    //         else            yfac = M_2PI*(j-NY)/Hy/NY;
+    //         for (int k=0; k<NZM; k++) {
+    //             Real zfac;
+    //             if (2*k<NZ)     zfac = M_2PI*k/Hz/NZ;
+    //             else            zfac = M_2PI*(k-NZ)/Hz/NZ;
+
+    //             // int id = i*NYM*NZM + j*NZM + k;
+    //             int id  = GF_GID3(i,j,k,NXM,NYM,NZM);
+    //             CI[id] = xfac;
+    //             CJ[id] = yfac;
+    //             CK[id] = zfac;
+    //         }
+    //     }
+    // }
+
+    // Modifications to avoid nyquist aliasing
     OpenMPfor
     for (int i=0; i<NXM; i++) {
         Real xfac;
-        if (2*i<NX)     xfac = M_2PI*i/Hx/NX;
-        else            xfac = M_2PI*(i-NX)/Hx/NX;
+        if (2*i<NX)         xfac = M_2PI*i/Hx/NX;
+        else if (2*i==NX)   xfac = 0.0;                         // Nyquist: derivative undefined for real data
+        else                xfac = M_2PI*(i-NX)/Hx/NX;
         for (int j=0; j<NYM; j++) {
             Real yfac;
-            if (2*j<NY)     yfac = M_2PI*j/Hy/NY;
-            else            yfac = M_2PI*(j-NY)/Hy/NY;
+            if (2*j<NY)         yfac = M_2PI*j/Hy/NY;
+            else if (2*j==NY)   yfac = 0.0;                     // Nyquist
+            else                yfac = M_2PI*(j-NY)/Hy/NY;
             for (int k=0; k<NZM; k++) {
                 Real zfac;
-                if (2*k<NZ)     zfac = M_2PI*k/Hz/NZ;
-                else            zfac = M_2PI*(k-NZ)/Hz/NZ;
+                if (2*k<NZ)         zfac = M_2PI*k/Hz/NZ;
+                else if (2*k==NZ)   zfac = 0.0;                 // Nyquist
+                else                zfac = M_2PI*(k-NZ)/Hz/NZ;
 
                 // int id = i*NYM*NZM + j*NZM + k;
                 int id  = GF_GID3(i,j,k,NXM,NYM,NZM);
